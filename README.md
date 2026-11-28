@@ -37,7 +37,7 @@ Every response carries `Access-Control-Allow-Origin: *` (no cookies are used). C
 
 ```sh
 pnpm install
-pnpm wrangler d1 create mdsig-kds                     # 表示された database_id を wrangler.jsonc に追加 / add the printed database_id to wrangler.jsonc
+pnpm wrangler d1 create mdsig-kds                     # database_id は書かなくてよい（デプロイ時に名前で検索） / no database_id needed: deploy finds it by name
 pnpm wrangler email sending enable keys.example.org
 pnpm run deploy                                       # マイグレーションを適用してからデプロイ / applies migrations, then deploys
 ```
