@@ -1,5 +1,6 @@
 {
   "name": "mdsig_kds",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
