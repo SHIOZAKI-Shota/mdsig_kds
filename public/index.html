@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>md-signature key directory</title>
+<link rel="stylesheet" href="/kds.css">
+</head>
+<body>
+<main>
+<p class="eyebrow">md-signature key directory</p>
+<h1>Key directory</h1>
+<p>This server publishes public keys for email addresses after their owners confirm by email, for the <code>directory</code> method of <a href="https://github.com/SHIOZAKI-Shota/md-signature">md-signature</a> (SPEC Section 4.7). Verifiers fetch keys with <code>GET /v1/keys/&lt;SHA-256 of the address&gt;</code>. Register and remove keys with <code>mdsig directory register|remove --directory &lt;this URL&gt;</code> or the <code>@mdsig/core</code> functions.</p>
+
+<h2>Policy</h2>
+<p><strong>Registration.</strong> The requester signs a challenge (single use, valid for 10 minutes) with the key, which proves possession of the private key. The directory then emails the address; the key is published only after the link in that email is opened and confirmed. The link expires after 24 hours.</p>
+<p><strong>Removal.</strong> A key can be removed at once with a signature by that key, or for any key of the address through a confirmation email.</p>
+<p><strong>Data kept.</strong> Published keys: the address, the key, an optional label (never published or mailed), and the registration time, until removal. Pending requests: the address, the key, the creation time, and a hash of the confirmation token, deleted daily after their 24-hour expiry. IP addresses are used only for rate limiting and are not stored.</p>
+<!-- Operators: replace the two paragraphs below before publishing this directory. -->
+<p><strong>Abuse.</strong> Describe how to report a key registered without the owner's consent and how you handle it.</p>
+<p><strong>Operator and contact.</strong> Name the operator and a contact address. If the directory is shut down, give at least 90 days' notice.</p>
+</main>
+</body>
+</html>

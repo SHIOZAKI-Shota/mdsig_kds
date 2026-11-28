@@ -1,8 +1,9 @@
 import { checkSignerId, decodeKeyValue, keyFingerprint, validateLine, verifyRegistration, verifyRemoval, type RegistrationRequest, type RemovalRequest } from "@mdsig/core";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { HttpError, fail, json, readJson } from "./http.ts";
-import { confirmationMail, emailSender } from "./mail.ts";
+import { HttpError, fail, json, readJson } from "./http";
+import type { KdsEnv } from "./env";
+import { confirmationMail, emailSender } from "./mail";
 import {
 	MAILS_PER_DAY,
 	MAILS_PER_HOUR,
@@ -20,7 +21,7 @@ import {
 	removeKeys,
 	usePending,
 	type PendingRow,
-} from "./db.ts";
+} from "./db";
 
 // --- the key directory API (SPEC 4.7 lookup; registration and removal as used by @mdsig/core and the mdsig CLI)
 
@@ -39,18 +40,18 @@ function emailOf(v: unknown): string {
 	return email;
 }
 
-async function limitIp(request: Request, env: CloudflareBindings): Promise<void> {
+async function limitIp(request: Request, env: KdsEnv): Promise<void> {
 	const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
 	if (!(await env.RATE_LIMIT.limit({ key: `ip:${ip}` })).success) throw new HttpError(429, "too many requests; try again later");
 }
 
-async function limitMail(env: CloudflareBindings, emailHash: string, now: number): Promise<void> {
+async function limitMail(env: KdsEnv, emailHash: string, now: number): Promise<void> {
 	if ((await mailsSent(env.DB, emailHash, now - 3600_000)) >= MAILS_PER_HOUR || (await mailsSent(env.DB, emailHash, now - 86400_000)) >= MAILS_PER_DAY) {
 		throw new HttpError(429, "too many confirmation emails for this address; try again later");
 	}
 }
 
-async function sendConfirmation(env: CloudflareBindings, p: Omit<PendingRow, "expires">, now: number): Promise<void> {
+async function sendConfirmation(env: KdsEnv, p: Omit<PendingRow, "expires">, now: number): Promise<void> {
 	const token = await createPending(env.DB, p, now);
 	const mail = await confirmationMail({ action: p.action, email: p.email, type: p.type, key: p.key, link: `${env.BASE_URL.replace(/\/+$/, "")}/confirm#${token}` });
 	try {
@@ -61,13 +62,13 @@ async function sendConfirmation(env: CloudflareBindings, p: Omit<PendingRow, "ex
 	}
 }
 
-async function lookup(env: CloudflareBindings, emailHash: string): Promise<Response> {
+async function lookup(env: KdsEnv, emailHash: string): Promise<Response> {
 	const found = await listKeys(env.DB, emailHash);
 	if (!found) return fail(404, "no confirmed key for this address");
 	return json({ email: found.email, verified: "email", keys: found.keys }, 200, { "cache-control": "public, max-age=60" });
 }
 
-async function register(request: Request, env: CloudflareBindings, now: number): Promise<Response> {
+async function register(request: Request, env: KdsEnv, now: number): Promise<Response> {
 	await limitIp(request, env);
 	const b = await readJson(request);
 	const email = emailOf(b.email);
@@ -93,7 +94,7 @@ async function register(request: Request, env: CloudflareBindings, now: number):
 	return json({ status: "pending" }, 202);
 }
 
-async function removal(request: Request, env: CloudflareBindings, now: number): Promise<Response> {
+async function removal(request: Request, env: KdsEnv, now: number): Promise<Response> {
 	await limitIp(request, env);
 	const b = await readJson(request);
 	const email = emailOf(b.email);
@@ -111,7 +112,7 @@ async function removal(request: Request, env: CloudflareBindings, now: number): 
 }
 
 // the key that signed the proof removes itself at once; losing a stolen key this way only stops that key from working
-async function removeWithProof(env: CloudflareBindings, b: Record<string, unknown>, email: string, emailHash: string, key: string | null, now: number): Promise<Response> {
+async function removeWithProof(env: KdsEnv, b: Record<string, unknown>, email: string, emailHash: string, key: string | null, now: number): Promise<Response> {
 	const challenge = str(b.challenge, "challenge", 128);
 	if (b.proof === null || typeof b.proof !== "object" || Array.isArray(b.proof)) throw new HttpError(400, "proof is missing");
 	if (!(await consumeChallenge(env.DB, challenge, now))) throw new HttpError(400, "unknown or expired challenge; request a new one");
@@ -129,14 +130,14 @@ async function describe(p: PendingRow) {
 	return { action: p.action, email: p.email, type: p.type, fingerprint: p.type && p.key ? await keyFingerprint(`${p.type}:${p.key}`) : null };
 }
 
-async function preview(request: Request, env: CloudflareBindings, now: number): Promise<Response> {
+async function preview(request: Request, env: KdsEnv, now: number): Promise<Response> {
 	const b = await readJson(request);
 	const p = await findPending(env.DB, str(b.token, "token", 128), now);
 	if (!p) return fail(404, "the link is invalid, already used, or expired");
 	return json(await describe(p));
 }
 
-async function confirm(request: Request, env: CloudflareBindings, now: number): Promise<Response> {
+async function confirm(request: Request, env: KdsEnv, now: number): Promise<Response> {
 	await limitIp(request, env);
 	const b = await readJson(request);
 	const p = await usePending(env.DB, str(b.token, "token", 128), now);
@@ -151,7 +152,7 @@ async function confirm(request: Request, env: CloudflareBindings, now: number): 
 }
 
 // SPEC 4.7 requirement 4: browser verifiers fetch keys cross-origin; the API uses no cookies, so every origin may call it
-export const app = new Hono<{ Bindings: CloudflareBindings }>();
+export const app = new Hono<{ Bindings: KdsEnv }>();
 
 app.use("/v1/*", cors({ origin: "*", allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["content-type"], maxAge: 86400 }));
 

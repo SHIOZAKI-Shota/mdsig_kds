@@ -17,7 +17,8 @@ import {
 	toHex,
 	utf8,
 } from "@mdsig/core";
-import worker from "../src/index.ts";
+import worker from "../src/index";
+import type { KdsEnv } from "../src/env";
 
 const BASE = "https://keys.mdsig.dev";
 
@@ -40,7 +41,7 @@ function harness(over: Record<string, unknown> = {}) {
 		},
 		RATE_LIMIT: { limit: async () => ({ success: true }) },
 		...over,
-	} as unknown as CloudflareBindings;
+	} as unknown as KdsEnv;
 	const f = ((input: RequestInfo | URL, init?: RequestInit) => worker.fetch!(new Request(input, init) as Request<unknown, IncomingRequestCfProperties>, e)) as typeof fetch;
 	return { e, outbox, fetch: f };
 }

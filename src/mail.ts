@@ -1,4 +1,5 @@
 import { keyFingerprint } from "@mdsig/core";
+import type { KdsEnv } from "./env";
 
 // --- confirmation mail
 
@@ -25,7 +26,7 @@ export async function confirmationMail(c: Confirmation): Promise<{ subject: stri
 	const en = register
 		? [`Someone asked to register an md-signature signing key for ${c.email}.`, `Key: ${c.type} (fingerprint ${fp})`, "If this was you, open the link below to confirm.", "If not, ignore this email. The key will not be registered."]
 		: [`Someone asked to remove the md-signature keys registered for ${c.email}.`, fp ? `Key: ${c.type} (fingerprint ${fp})` : "Keys: every key for this address", "If this was you, open the link below to confirm.", "If not, ignore this email. Nothing will be removed."];
-	const note = ["このリンクの有効期限は24時間です。/ The link expires in 24 hours.", "keys.mdsig.dev (md-signature key directory)"];
+	const note = ["このリンクの有効期限は24時間です。/ The link expires in 24 hours.", `${new URL(c.link).host} (md-signature key directory)`];
 	const text = [...ja, "", c.link, "", ...en, "", c.link, "", ...note].join("\n");
 	const p = (l: string[]) => l.map((s) => `<p>${esc(s)}</p>`).join("");
 	const button = `<p><a href="${esc(c.link)}">${esc(c.link)}</a></p>`;
@@ -33,7 +34,7 @@ export async function confirmationMail(c: Confirmation): Promise<{ subject: stri
 	return { subject, text, html };
 }
 
-export function emailSender(env: CloudflareBindings): MailSender {
+export function emailSender(env: KdsEnv): MailSender {
 	return async (m) => {
 		await env.EMAIL.send({ from: { email: env.MAIL_FROM, name: "md-signature key directory" }, to: m.to, subject: m.subject, text: m.text, html: m.html });
 	};

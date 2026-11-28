@@ -1,10 +1,21 @@
 {
   "name": "mdsig_kds",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/lib.ts",
+    "./migrations/*": "./migrations/*"
+  },
+  "files": [
+    "src",
+    "migrations",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy --minify",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy --minify",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
     "test": "vitest run",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings"
@@ -19,5 +30,6 @@
     "typescript": "^7.0.2",
     "vitest": "~5.0.5",
     "wrangler": "^4.168.0"
-  }
+  },
+  "packageManager": "pnpm@12.21.0"
 }
