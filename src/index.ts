@@ -1,9 +1,9 @@
-import { Hono } from "hono";
+import { app } from "./api.ts";
+import { cleanup } from "./db.ts";
 
-const app = new Hono<{ Bindings: CloudflareBindings }>();
-
-app.get("/message", (c) => {
-  return c.text("Hello Hono!");
-});
-
-export default app;
+export default {
+	fetch: app.fetch,
+	async scheduled(_controller, env): Promise<void> {
+		await cleanup(env.DB, Date.now());
+	},
+} satisfies ExportedHandler<CloudflareBindings>;

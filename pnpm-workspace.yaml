@@ -4,3 +4,5 @@ onlyBuiltDependencies:
 allowBuilds:
   esbuild: true
   workerd: true
+minimumReleaseAgeExclude:
+  - '@mdsig/core@0.1.2'

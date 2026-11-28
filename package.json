@@ -1,16 +1,22 @@
 {
-  "name": "mdsig-kds",
+  "name": "mdsig_kds",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
+    "test": "vitest run",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
-    "hono": "^4.13.16"
+    "@mdsig/core": "0.1.2",
+    "hono": "4.13.23"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.9.2",
     "@types/node": "^26.6.11",
-    "wrangler": "^4.169.0"
+    "typescript": "^7.0.2",
+    "vitest": "~5.0.5",
+    "wrangler": "^4.168.0"
   }
 }

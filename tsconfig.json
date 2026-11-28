@@ -5,14 +5,12 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
-    "lib": [
-      "ESNext"
-    ],
-    "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx",
-    "types": [
-        "./worker-configuration.d.ts",
-        "node"
-    ]
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "lib": ["ESNext"],
+    "types": ["./worker-configuration.d.ts", "node"]
   },
+  "include": ["worker-configuration.d.ts", "src/**/*.ts"],
+  "exclude": ["test"]
 }
