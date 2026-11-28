@@ -292,7 +292,7 @@ describe("cleanup", () => {
 		const h = harness();
 		await env.DB.prepare("INSERT INTO challenges (challenge, expires) VALUES ('expired-c', 1)").run();
 		await env.DB.prepare("INSERT INTO pending (token_hash, action, email, email_hash, created, expires) VALUES ('expired-p', 'remove', 'x@example.com', ?, 0, 1)").bind(toHex(fromHex("00"))).run();
-		await worker.scheduled!({ cron: "17 3 * * *", scheduledTime: Date.now(), noRetry() {} } as ScheduledController, h.e);
+		await worker.scheduled!({ cron: "17 18 * * *", scheduledTime: Date.now(), noRetry() {} } as ScheduledController, h.e);
 		expect(await env.DB.prepare("SELECT count(*) AS n FROM challenges WHERE challenge = 'expired-c'").first<number>("n")).toBe(0);
 		expect(await env.DB.prepare("SELECT count(*) AS n FROM pending WHERE token_hash = 'expired-p'").first<number>("n")).toBe(0);
 	});
